@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<title>輪流小火車</title><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="輪流小火車"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta name="claude:search" content="輪流小火車是給兩個孩子輪流玩玩具用的手機計時遊戲。一人先問「我可以玩嗎？」，大人按住發車，火車、公車、小船、飛機、熱氣球或火箭沿著隨機路線開到換人站，到站播放慶祝音樂並換人。等待時可以點動物、車輛、雲朵和帶著爸媽錄音的風箏。背景是隨時間與天氣變化的手繪風景。也可稱為輪流計時器、分享玩具計時器、turn-taking timer。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="scene.css?v=4.1">
+<style>
+:root{color-scheme:light dark;--panel:light-dark(#fff,#0e1a38);--ink:light-dark(#17335c,#eef3ff);--soft:light-dark(#e4f3fb,#1e3161);--mute:light-dark(#4a6488,#a9bbdf);--red:#d93a26;--yel:#ffc933}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:17px/1.45 Huninn,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:18px;min-height:48px;padding:10px 16px;background:var(--soft);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#app{height:100%;display:flex;flex-direction:column}
+header{position:absolute;z-index:2;inset:0 0 auto;display:flex;align-items:center;gap:8px;padding:12px 16px;max-width:760px;margin:auto}
+h1{font-size:20px;line-height:1.1;margin:0 auto 0 0;font-weight:400;background:var(--panel);border-radius:18px;padding:11px 14px}
+header button{background:var(--panel);min-height:44px;padding:6px 14px;display:flex;align-items:center;gap:6px}
+header svg{width:24px;height:24px}
+#scene{flex:1;min-height:0;position:relative;overflow:hidden;background:#8acbf0}
+#scene>svg{width:100%;height:100%;display:block;touch-action:manipulation}
+#panel{background:var(--panel);border-radius:28px 28px 0 0;margin-top:-22px;position:relative;z-index:1;padding:18px 16px 20px;max-height:64%;overflow-y:auto;box-shadow:0 -6px 0 #0000001a}
+#panel>div{max-width:560px;margin:auto;display:grid;gap:12px}
+h2{font-size:25px;line-height:1.2;margin:0;text-align:center;font-weight:400}
+p{margin:0;text-align:center;color:var(--mute);font-size:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three button{padding:10px 4px}
+.kid{padding:8px 10px 10px;font-size:22px;border-radius:24px;overflow-wrap:anywhere}.kid svg{display:block;width:100%;height:132px;margin:auto}
+.k0{background:#cfe2fa;color:#1d3a66}.k1{background:#fbd3d3;color:#6b1a26}
+.say{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center}.say>svg{width:88px;height:112px}
+.say.r{grid-template-columns:minmax(0,1fr) 88px}.say.r>svg{order:2}
+.bub{position:relative;border-radius:24px;font-size:27px;line-height:1.2;padding:16px;text-align:center;width:100%}
+.bub::after{content:"";position:absolute;top:50%;left:-13px;border:8px solid transparent;border-left-width:0;border-right:14px solid;margin-top:-8px}
+.k0.bub::after{border-right-color:#cfe2fa}.k1.bub::after{border-right-color:#fbd3d3}
+.r .bub::after{left:auto;right:-13px;transform:scaleX(-1)}
+.bub small{display:block;font-size:14px;margin-top:4px}
+.go{background:var(--red);color:#fff;font-size:20px;min-height:58px}
+.hold{position:relative;overflow:hidden;isolation:isolate}
+.hold::before{content:"";position:absolute;inset:0;background:#0000003d;transform:scaleX(0);transform-origin:0 0;z-index:-1}
+.hold.on::before{transform:scaleX(1);transition:transform .8s linear}
+.link{background:none;color:var(--mute);min-height:44px;padding:4px}
+.ans{display:grid;justify-items:center;align-content:start;gap:4px;border-radius:24px}.ans svg{width:64px;height:64px}
+.face{height:86px}.face svg{display:block;width:80px;height:86px;margin:auto}
+.act{display:grid;justify-items:center;gap:2px;padding:8px}.act>svg{width:56px;height:56px}.act span{display:flex;height:38px}.act span svg{width:30px;height:38px}
+.act.same{background:var(--yel);color:#17335c}
+.plan{background:var(--yel);color:#17335c;border-radius:18px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px}.plan b{flex:1;font-weight:400}.plan button{background:#fff;color:#17335c;min-height:44px}
+dialog{border:0;border-radius:28px;background:var(--panel);color:var(--ink);padding:20px;width:min(94vw,460px);max-height:90%;overflow-y:auto}
+dialog::backdrop{background:#0a1830a6}
+dialog h2{text-align:start}dialog>div{display:grid;gap:8px;margin-top:16px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{flex:1 0 27%;padding:8px 4px}
+[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+label{display:grid;gap:4px;font-size:15px}input{min-height:46px;border:2px solid var(--mute);border-radius:14px;background:none;padding:6px 12px;font-size:17px;width:100%;-webkit-user-select:text;user-select:text}
+.step{display:flex;align-items:center;gap:10px}.step span{flex:1}.step b{min-width:2em;text-align:center;font-weight:400;font-size:20px}
+.pop{animation:pop .5s}@keyframes pop{40%{transform:scale(1.3)}}
+@media(max-height:620px){.kid svg{height:86px}.say>svg{height:78px}h2{font-size:21px}#panel{padding-top:12px}}
+@media(prefers-reduced-motion:reduce){.pop,svg *,#conf i{animation:none!important}}
+#conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}#conf i{position:absolute;top:-16px;width:11px;height:15px;opacity:0;animation:conf 3s linear 3}@keyframes conf{0%{opacity:1;transform:none}100%{opacity:1;transform:translate(var(--d),110vh) rotate(var(--r))}}
+#conf b{position:absolute;top:68px;left:50%;transform:translateX(-50%);background:#31507f;color:#fff;border-radius:16px;padding:4px 14px;font-weight:400;font-size:16px;white-space:nowrap}
+.party #waiter,.party .rider{animation:cheer .5s infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes cheer{50%{transform:translateY(-7px)}}
+dialog h3{font-weight:400;font-size:19px;margin:14px 0 0}dialog p{text-align:start}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.x{flex:none;min-width:48px}
+.filebtn{display:grid;place-items:center;text-align:center;min-height:48px;border-radius:18px;background:var(--soft);padding:8px;font-size:17px;cursor:pointer;position:relative}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.filebtn:focus-within{outline:3px solid var(--yel)}
+.rec{background:var(--red)!important;color:#fff}
+#vl{display:grid;gap:8px}.vi{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:16px;padding:4px 4px 4px 14px}.vi span{flex:1;overflow-wrap:anywhere}.vi button{background:var(--panel);min-height:44px;padding:6px 12px}
+details{color:var(--mute);font-size:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+#hud{position:absolute;top:64px;left:16px;display:flex;gap:1px;background:var(--panel);border-radius:16px;padding:4px 8px;pointer-events:none}#hud:empty{display:none}#hud svg{width:21px;height:23px}#hud svg g{opacity:.28;filter:grayscale(1)}#hud .got g{opacity:1;filter:none}#hud .got{animation:pop .5s}#hud.all{animation:pop .5s 3}.party #hud{visibility:hidden}
+#vr{width:100%;margin:10px 0}#vr:not(.rec){background:var(--ink);color:var(--panel)}#vm:not(:empty),#vh,#vl{margin-top:10px}#vm:not(:empty){background:var(--yel);color:#17335c;border-radius:14px;padding:10px 14px;font-size:17px}
+#vh{background:var(--soft);border-radius:18px;padding:14px;gap:10px}#vh:not([hidden]){display:grid}#vh ol{margin:0;padding-left:1.4em;color:var(--ink)}#vh button{background:var(--ink);color:var(--panel)}#vh input{font-size:14px}
+@media(prefers-reduced-motion:reduce){.pop,#hud *,#hud,#scene *{animation:none!important}#conf i{display:none}.word,.bit{opacity:1}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9z" fill="#ffc933" stroke="#c98a00" stroke-width="1.200" stroke-linejoin="round"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M3 7h10M19 7h2M3 17h3M12 17h9" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/><circle cx="16" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2.500"/><circle cx="9" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2.500"/></symbol>
+<symbol id="i-give" viewBox="0 0 60 60"><circle cx="30" cy="20" r="15" fill="#d93a26"/><path d="M16 15q14 8 28 0M16 26q14-8 28 0" stroke="#fff" stroke-width="3" fill="none"/><path d="M4 40h11l9 4h14q5 0 5 4l9-5q5-1 5 3L41 57H18l-14-4z" fill="#f6b98a" stroke="#8a4f28" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-train" viewBox="0 0 60 60"><path d="M6 12h22v32H6zM26 24h22q8 0 8 10t-8 10H26z" fill="#d93a26"/><path d="M3 8h28v7H3zM40 12h12l-2 12h-8z" fill="#17335c"/><rect x="11" y="19" width="12" height="11" rx="2" fill="#cdeffc"/><g fill="#17335c"><circle cx="16" cy="46" r="8"/><circle cx="34" cy="48" r="6"/><circle cx="48" cy="48" r="6"/></g><circle cx="16" cy="46" r="3" fill="#ffc933"/></symbol>
+<symbol id="a0" viewBox="0 0 60 60"><rect x="6" y="24" width="48" height="29" rx="5" fill="#2b4f86"/><path d="M6 13l46-7 2 10-46 8z" fill="#17335c"/><path d="M15 12l7 9M28 10l7 9M41 8l7 9" stroke="#fff" stroke-width="5"/><path d="M25 31l14 8-14 8z" fill="#ffc933"/></symbol>
+<symbol id="a1" viewBox="0 0 60 60"><path d="M4 54h52" stroke="#4fa653" stroke-width="6" stroke-linecap="round"/><path d="M12 52V14M12 14h12" stroke="#17335c" stroke-width="5" stroke-linecap="round"/><path d="M22 14C26 40 38 48 54 50" stroke="#d93a26" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M12 26h10M12 38h12" stroke="#17335c" stroke-width="4"/></symbol>
+<symbol id="a2" viewBox="0 0 60 60"><path d="M14 32h32l-5 22H19z" fill="#d93a26"/><path d="M24 34l2 18M36 34l-2 18" stroke="#fff" stroke-width="3"/><path d="M10 32c-3-10 6-14 10-12 3-12 19-12 21 0 8-1 12 6 9 12z" fill="#f7b9c4"/><circle cx="31" cy="9" r="5" fill="#d93a26"/></symbol>
+<symbol id="a3" viewBox="0 0 60 60"><path d="M30 8L5 53h50z" fill="#5a78c9"/><path d="M30 8l25 45H42z" fill="#3f5aa6"/><path d="M30 25L18 53h24z" fill="#17335c"/><path d="M30 8V2l10 3-10 4" fill="#ffc933"/><circle cx="30" cy="45" r="4" fill="#ffc933"/></symbol>
+<g id="kids"></g></svg>
+<div id="app">
+<header><h1>輪流小火車</h1><button id="stars" aria-label="我們的星星"><svg><use href="#i-star"/></svg><span id="sn"></span></button><button id="gear" aria-label="設定"><svg><use href="#i-gear"/></svg></button></header>
+<div id="scene"><svg id="world" role="img" aria-label="開往換人站的交通工具，畫面裡的東西可以點"></svg><div id="hud" role="img"></div><div id="conf"></div></div>
+<main id="panel" aria-live="polite"></main></div>
+<dialog id="set" aria-label="設定"><h2>爸媽設定</h2>
+<div>每趟多久<div class="opts" id="secs"></div></div>
+<div class="two"><label>藍白條紋孩子的名字<input id="n0" maxlength="8" autocomplete="off"></label><label>紅格子孩子的名字<input id="n1" maxlength="8" autocomplete="off"></label></div>
+<div><div class="step"><span>集滿幾顆星</span><button data-s="goal,-1" aria-label="減少目標">−</button><b id="vg"></b><button data-s="goal,1" aria-label="增加目標">＋</button></div>
+<div class="step"><span>現在的星星</span><button data-s="stars,-1" aria-label="減一顆">−</button><b id="vs"></b><button data-s="stars,1" aria-label="加一顆">＋</button></div>
+<div class="step"><span>聲音與念出句子</span><button id="snd"></button></div></div>
+<h3>爸媽的話</h3><p>風箏和小飛機會帶著這些字飄過，孩子點到就停下來播放。</p>
+<label>飄過的字（可以不填）<input id="vt" maxlength="12" autocomplete="off" placeholder="例如：你等得好棒"></label>
+<button id="vr">開始錄音</button><div class="row"><label class="filebtn">拍影片<input id="vc" type="file" accept="video/*" capture="user" aria-label="拍影片"></label><label class="filebtn">選檔案<input id="vf" type="file" accept="audio/*,video/*" aria-label="選錄音檔或影片"></label><button id="vo">只存文字</button></div><p id="vm" role="status"></p>
+<div id="vh" hidden><b>Claude App 裡不能錄音，請改用 Safari</b><ol><li>按下面的按鈕複製連結。</li><li>打開 Safari，在網址列貼上，登入同一個 Claude 帳號。</li><li>回到這裡按「開始錄音」，並允許使用麥克風。</li></ol><button id="vk">複製連結</button><input id="vu" readonly aria-label="這一頁的連結"><p>錄好後，在 App 裡也聽得到。</p></div><div id="vl"></div>
+<h3>天空和天氣</h3><p>日出、日落和夜晚跟著手機時間走。填城市後，就能讀取當地天氣。</p>
+<div class="row"><input id="city" maxlength="20" autocomplete="off" placeholder="城市，例如：台中" aria-label="城市"><button class="x" id="wget">讀取天氣</button></div><p id="wm" role="status"></p><div class="opts" id="wopt"></div>
+<details><summary>音效來源</summary><p>動物、車輛、掌聲等實錄音效取自 ESC-50 資料集（Karol J. Piczak，CC BY-NC，僅供非商業使用），已剪短並調整音量。青蛙：reinsamba；母雞：dobroide、Grigore；引擎：BoilingSand、lonemonk（皆為 CC BY，freesound.org）。其餘片段為 CC0。海豚、鯨魚、外星人等音效由程式合成。慶祝音樂為傳統與古典曲調的重新編曲，以及三首自製短曲。</p></details>
+<div><p id="sync"></p><p>版本 4.1。</p><button class="go" id="done">完成</button></div></dialog>
+<script>window.FAMILY=1</script><script src="audio.js?v=4.1"></script><script src="kids.js?v=4.1"></script><script src="art.js?v=4.1"></script><script src="art2.js?v=4.1"></script><script src="scene.js?v=4.1"></script><script src="cloud.js?v=4.1"></script><script src="app.js?v=4.1"></script></body></html>

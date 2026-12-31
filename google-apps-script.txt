@@ -1,0 +1,100 @@
+// 輪流小火車：手機和電視共用的資料，存在你自己的 Google Drive「輪流小火車」資料夾。
+// 沒有正確密碼的人，讀不到任何東西。這段程式只會動那個資料夾。
+const KEY = '__KEY__';
+const FOLDER = '輪流小火車', MAXV = 20, RATE = 12000;
+
+function doGet() { return ContentService.createTextOutput('ok'); }
+function doPost(e) {
+  let r;
+  try {
+    const q = JSON.parse(e.postData.contents);
+    r = q.k === KEY ? api(q.m, q.p, q.b || {}) : { s: 404, j: { error: 'none' } };
+  } catch (x) { console.error(x); r = { s: 500, j: { error: 'server' } }; }
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+const OK = {
+  goal: v => Number.isInteger(v) && v >= 3 && v <= 30, secs: v => Number.isInteger(v) && v >= 20 && v <= 3600,
+  plan: v => Number.isInteger(v) && v >= -1 && v <= 3, city: v => typeof v == 'string' && v.length <= 20,
+  wx: v => typeof v == 'string' && v.length <= 10,
+  names: v => Array.isArray(v) && v.length == 2 && v.every(x => typeof x == 'string' && x && x.length <= 8)
+};
+const isId = s => typeof s == 'string' && /^[\w-]{8,64}$/.test(s), B64 = /^[A-Za-z0-9+\/=]+$/;
+const err = (s, m) => ({ s: s, j: { error: m } });
+const props = () => PropertiesService.getScriptProperties();
+function load() {
+  const p = props().getProperties(), g = (k, d) => p[k] ? JSON.parse(p[k]) : d;
+  return { st: g('st', { ver: 1, stars: 0, seeded: false, data: {} }), vs: g('vs', []), ops: g('ops', []) };
+}
+function store(d) { d.st.ver++; props().setProperties({ st: JSON.stringify(d.st), vs: JSON.stringify(d.vs), ops: JSON.stringify(d.ops.slice(-200)) }); }
+function view(d) {
+  return { s: 200, j: { ver: d.st.ver, seeded: d.st.seeded, state: Object.assign({}, d.st.data, { stars: d.st.stars }),
+    voices: d.vs.map(v => ({ id: v.id, text: v.text, secs: v.secs, at: v.at, has: !!v.file })) } };
+}
+function api(m, p, b) {
+  if (m == 'GET' && p == 'sync') return view(load());
+  if (m == 'GET' && p == 'kids') { const f = folder().getFilesByName('孩子圖像.json'); return f.hasNext() ? { s: 200, j: JSON.parse(f.next().getBlob().getDataAsString()) } : err(404, 'none'); }
+  const v = /^voice\/([\w-]{8,64})$/.exec(p);
+  if (m == 'GET' && v) {
+    const x = load().vs.find(o => o.id == v[1]); if (!x) return err(404, 'none');
+    if (!x.file) return { s: 200, j: { pcm: null } };
+    let f = null; try { f = DriveApp.getFileById(x.file); } catch (e) { }
+    if (f && !f.isTrashed()) return { s: 200, j: { pcm: fromWav(f.getBlob().getBytes()) } };
+    return locked(d => { d.vs = d.vs.filter(o => o.id != x.id); store(d); return err(404, 'none'); });   // 檔案在 Drive 被刪掉了
+  }
+  if (m == 'DELETE' && v) return locked(d => {
+    const x = d.vs.find(o => o.id == v[1]);
+    if (x) { d.vs = d.vs.filter(o => o != x); store(d); if (x.file) try { DriveApp.getFileById(x.file).setTrashed(true); } catch (e) { } }
+    return view(d);
+  });
+  if (m != 'POST' || !isId(b.op)) return err(400, 'bad');
+  if (p == 'clip') {   // 原始影片只收進 Drive，遊戲不播放
+    if (typeof b.data != 'string' || !/^video\/[\w.+-]+$/.test(b.type)) return err(400, 'bad');
+    sub('影片').createFile(Utilities.newBlob(Utilities.base64Decode(b.data), b.type, name(b.text) + (b.type == 'video/quicktime' ? '.mov' : '.mp4')));
+    return { s: 200, j: {} };
+  }
+  return locked(d => {
+    if (d.ops.indexOf(b.op) >= 0) return view(d);   // 重送的同一筆不重複計算
+    if (p == 'sync') { if (Number.isInteger(b.add) && Math.abs(b.add) < 1000) d.st.stars = Math.max(0, d.st.stars + b.add); merge(d, b.set, true); }
+    else if (p == 'voice') {
+      if (d.vs.length >= MAXV) return err(409, 'full');
+      if (!addVoice(d, b.op, b)) return err(400, 'bad');
+    } else if (p == 'seed') {   // 電視第一次連上時，帶進原有的星星、設定、錄音和孩子圖像
+      if (d.st.seeded) return view(d);
+      if (!b.kids || !['k0', 'k1', 'k0h', 'k1h'].every(k => B64.test(b.kids[k] || ''))) return err(400, 'bad');
+      const o = {}; ['k0', 'k1', 'k0h', 'k1h'].forEach(k => o[k] = b.kids[k]);
+      const old = folder().getFilesByName('孩子圖像.json'); while (old.hasNext()) old.next().setTrashed(true);
+      folder().createFile('孩子圖像.json', JSON.stringify(o), 'application/json');
+      if (Number.isInteger(b.stars)) d.st.stars = Math.max(0, Math.min(999, d.st.stars + b.stars));
+      merge(d, b.set, false); (b.voices || []).slice(0, MAXV - d.vs.length).forEach((x, i) => addVoice(d, b.op + '-' + i, x)); d.st.seeded = true;
+    } else return err(404, 'none');
+    d.ops.push(b.op); store(d); return view(d);
+  });
+}
+function merge(d, set, over) { for (const k in set || {}) if (Object.prototype.hasOwnProperty.call(OK, k) && OK[k](set[k]) && (over || d.st.data[k] === undefined)) d.st.data[k] = set[k]; }
+function addVoice(d, id, b) {
+  if (typeof b.text != 'string' || b.pcm != null && !(typeof b.pcm == 'string' && b.pcm.length < 220000 && B64.test(b.pcm))) return false;
+  const t = Array.from(b.text).slice(0, 12).join('') || '爸媽的話';
+  const f = b.pcm ? sub('錄音').createFile(Utilities.newBlob(toWav(b.pcm), 'audio/wav', name(t) + '.wav')).getId() : '';
+  d.vs.push({ id: id, text: t, secs: Number(b.secs) || 0, at: Date.now(), file: f }); return true;
+}
+function locked(f) { const l = LockService.getScriptLock(); l.waitLock(20000); try { return f(load()); } finally { l.releaseLock(); } }
+function name(t) { return Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HHmmss') + ' ' + String(t || '').replace(/[\\\/:*?"<>|\n]/g, '').slice(0, 12); }
+function folder() {
+  const p = props(), id = p.getProperty('folder');
+  if (id) try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { }
+  const f = DriveApp.createFolder(FOLDER); p.setProperty('folder', f.getId()); return f;
+}
+function sub(n) { const r = folder(), i = r.getFoldersByName(n); return i.hasNext() ? i.next() : r.createFolder(n); }
+// 遊戲用壓縮格式，Drive 裡存成一般的 WAV，可以直接點開聽
+function toWav(b64) {
+  const s = Utilities.base64Decode(b64), n = s.length * 2, o = new Array(44 + n), w = (p, v, k) => { for (let i = 0; i < k; i++) { const x = v >> 8 * i & 255; o[p + i] = x > 127 ? x - 256 : x; } };
+  [0x46464952, 36 + n, 0x45564157, 0x20746d66, 16, 0x10001, RATE, RATE * 2, 0x100002, 0x61746164, n].forEach((v, i) => w(i * 4, v, 4));
+  for (let i = 0; i < s.length; i++) { const v = ((s[i] & 255) - 128) / 127; w(44 + i * 2, Math.round(Math.sign(v) * (Math.pow(256, Math.abs(v)) - 1) / 255 * 32767), 2); }
+  return o;
+}
+function fromWav(o) {
+  const r = [];
+  for (let i = 44; i + 1 < o.length; i += 2) { const v = (o[i + 1] << 8 | o[i] & 255) / 32767, x = Math.round(Math.sign(v) * Math.log(1 + 255 * Math.min(1, Math.abs(v))) / Math.log(256) * 127) + 128; r.push(x > 127 ? x - 256 : x); }
+  return Utilities.base64Encode(r);
+}

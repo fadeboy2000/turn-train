@@ -1,0 +1,42 @@
+/* 場景動態 */
+.tap{cursor:pointer}.tap,.bod,.puff circle,.prop,.rotor,.flame,.lamp,.peek,.bird,.bit,.word,.wing,.flag{transform-box:fill-box;transform-origin:50% 100%}
+.hop{animation:hop .6s}@keyframes hop{0%,100%{transform:none}30%{transform:translateY(-14px) scale(1.12,1.1)}60%{transform:translateY(0) scale(1.14,.88)}}
+#veh.hop2{animation:h2 .5s}@keyframes h2{40%{transform:translateY(-9px)}}
+.lit{fill:var(--lit)}
+.puff circle{fill:#fff;opacity:0}.go .puff circle{animation:puff 1.8s infinite linear}.puff circle:nth-child(2){animation-delay:.6s!important}.puff circle:nth-child(3){animation-delay:1.2s!important}
+@keyframes puff{0%{transform:none;opacity:.9}100%{transform:translate(-26px,-26px) scale(1.7);opacity:0}}
+.go .prop{animation:spin .16s infinite linear}.rotor{animation:spin2 .2s infinite linear;transform-origin:50% 50%}.prop{transform-origin:50% 50%}
+@keyframes spin{50%{transform:scaleY(.2)}}@keyframes spin2{50%{transform:scaleX(.25)}}
+.flame{transform-origin:100% 50%;opacity:0}.go .flame{opacity:1;animation:fl .22s infinite}@keyframes fl{50%{transform:scaleX(1.35)}}
+.lamp{animation:lamp .5s infinite steps(2)}@keyframes lamp{50%{opacity:.35}}
+.wing{animation:wing .4s infinite}@keyframes wing{50%{transform:scaleY(-.5)}}
+.peek{transform:translateY(16px);transition:transform .3s}.open .peek{transform:translateY(-14px)}.open .bird{animation:fly 2.1s}@keyframes fly{50%{transform:translate(40px,-46px)}100%{transform:none}}
+.talk .flag{animation:wave .5s infinite}.talk .bod{animation:wave .5s infinite}@keyframes wave{50%{transform:scale(1.08)}}
+.drift{animation:drift 26s infinite ease-in-out}@keyframes drift{50%{transform:translateX(26px)}}
+.tw{animation:tw 4s infinite}@keyframes tw{50%{opacity:.2}}
+.rain{animation:rain linear infinite}@keyframes rain{to{transform:translate(-40px,var(--fallH))}}
+.snow{animation:snow linear infinite}@keyframes snow{50%{transform:translate(18px,calc(var(--fallH)/2))}to{transform:translate(0,var(--fallH))}}
+.drop{opacity:0;animation:drop 1s ease-in}@keyframes drop{10%{opacity:1}100%{transform:translateY(90px);opacity:.2}}
+.word{font-size:24px;fill:#fff;stroke:#31507f;stroke-width:6;paint-order:stroke;stroke-linejoin:round;animation:word 1.5s both}@keyframes word{0%{transform:scale(.3)}20%{transform:scale(1.2)}35%{transform:none}75%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
+.bit{animation:bit .9s both ease-out}@keyframes bit{100%{transform:translate(var(--x),var(--y)) scale(1.3) rotate(120deg);opacity:0}}
+/* 主題場景：點到後的動作 */
+.bob{animation:bob 4.5s infinite ease-in-out;animation-delay:var(--b)}@keyframes bob{50%{transform:translateY(-6px)}}.bob.hop{animation:hop .6s}
+.peekb{animation:peekb 3s infinite ease-in-out;animation-delay:var(--b)}@keyframes peekb{0%,70%,100%{transform:none}80%{transform:rotate(-10deg) scale(1.1)}90%{transform:rotate(10deg) scale(1.1)}}
+.swell{animation:swell 7s infinite ease-in-out}.s2{animation-delay:-3.5s}@keyframes swell{50%{transform:translateX(14px)}}
+[class^=on-]{transform-box:fill-box;transform-origin:50% 100%}
+.on-spin,.on-spin1{transform-origin:50% 50%}.on-spin{animation:turn 14s infinite linear}.open .on-spin{animation:turn 1s 2 linear}@keyframes turn{to{transform:rotate(360deg)}}
+.open .on-spin1{animation:tilt 2s}@keyframes tilt{25%,45%{transform:rotate(28deg)}65%,85%{transform:rotate(-28deg)}}
+.on-show{opacity:0;transition:opacity .2s}.open .on-show{opacity:1;animation:wave .35s infinite}
+.open .on-hop{animation:hop .6s 3;animation-delay:var(--d,0s)}
+.open .on-shake{animation:shake .18s 9}@keyframes shake{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.open .on-jump{animation:jump 1.3s ease-in-out}@keyframes jump{0%,100%{transform:none}25%{transform:translate(-6px,-30px) rotate(-28deg)}50%{transform:translate(4px,-46px)}80%{transform:translate(12px,-10px) rotate(30deg)}}
+.open .on-lift{animation:lift 2.2s ease-in-out}@keyframes lift{45%{transform:translateY(-26px)}}
+.open .on-roll{animation:roll 1.4s;transform-origin:50% 60%}@keyframes roll{50%{transform:translateX(18px) rotate(360deg)}100%{transform:rotate(0)}}
+.open .on-grow{animation:grow .3s 7}@keyframes grow{50%{transform:scale(1.35,1.5)}}
+.open .on-pound{animation:pound .4s 5;transform-origin:0 50%}@keyframes pound{0%{transform:rotate(-38deg)}60%{transform:none}}
+.on-wave{animation:cwave 1.6s infinite;transform-origin:0 50%}.open .on-wave{animation-duration:.4s}@keyframes cwave{50%{transform:scaleX(.92) skewY(-5deg)}}
+.open .on-wave2{animation:tilt .7s 3;transform-origin:50% 0}
+.on-lid{transition:transform .3s;transform-origin:0 100%}.open .on-lid{transform:rotate(-24deg)}
+.on-door{transition:transform .3s;transform-origin:0 50%}.open .on-door{transform:scaleX(.12)}
+.on-lit{fill:#51689c}.open .on-lit{animation:lit 2.2s steps(1);animation-delay:var(--d)}@keyframes lit{0%,85%{fill:#ffe27a}}
+.on-red{fill:#5c2f36}.on-green{fill:#5fd07a}.stop .on-red{fill:#ff5a4d}.stop .on-green{fill:#2c5a3c}
