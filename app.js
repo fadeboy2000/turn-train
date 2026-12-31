@@ -71,7 +71,7 @@ function tick(){
   }
 }
 let voiceT=0;
-function depart(who,more){warned=false;Sound.hush();Scene.calm();clearTimeout(voiceT);const dur=S.secs*1000,ride=more?newRide():{v:T().v,seed:T().seed};if(!ride.v)Object.assign(ride,newRide());awake(true);go({phase:'ride',who,dur,endsAt:Date.now()+dur,...ride},more);Scene.horn();voiceT=setTimeout(()=>{if(T().phase=='ride'){const F=Art.THEME[T().v].find;say(`${Art.VEH[T().v].name}出發囉。找找看，${F.t}在哪裡？`)}},1500)}
+function depart(who,more){setTimeout(()=>Sound.prep(),1500);warned=false;Sound.hush();Scene.calm();clearTimeout(voiceT);const dur=S.secs*1000,ride=more?newRide():{v:T().v,seed:T().seed};if(!ride.v)Object.assign(ride,newRide());awake(true);go({phase:'ride',who,dur,endsAt:Date.now()+dur,...ride},more);Scene.horn();voiceT=setTimeout(()=>{if(T().phase=='ride'){const F=Art.THEME[T().v].find;say(`${Art.VEH[T().v].name}出發囉。找找看，${F.t}在哪裡？`)}},1500)}
 function arrive(){awake(false);clearTimeout(voiceT);window.speechSynthesis?.cancel();const p=Sound.party(),n=S.names[T().who];go({phase:'arrive',who:T().who});Scene.party(p.name);voiceT=setTimeout(()=>{if(T().phase=='arrive')say(`到站囉。${n}，請說，換你玩`)},p.dur*1000)}
 const A={
 want:e=>{const i=+e.dataset.i;go({phase:'ask',who:i,...newRide()});say(`${S.names[i]}，請說，我可以玩嗎？`)},
@@ -100,7 +100,9 @@ $('secs').onclick=e=>{const b=e.target.closest('[data-sec]');if(b)put({secs:+b.d
 $('snd').onclick=()=>{put({sound:!S.sound});Sound.on=S.sound};
 for(const i of[0,1])$('n'+i).onchange=e=>{const n=[...S.names];n[i]=e.target.value.trim()||DEF.names[i];put({names:n})};
 dlg.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const[k,d]=b.dataset.s.split(',');put({[k]:num(S[k]+ +d,0,k=='goal'?3:0,k=='goal'?30:999)})});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();autoWx();if(T().phase=='ride'&&T().endsAt)awake(true)}});
+async function fresher(){if(!HOME||T().phase!='home'||dlg.open)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),v=(await r.json()).v,me=document.documentElement.dataset.v;if(v&&me&&v!=me&&sessionStorage.getItem('up')!=v&&T().phase=='home'&&!dlg.open){sessionStorage.setItem('up',v);const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.href)}}catch{}}
+setTimeout(fresher,3000);setInterval(()=>{if(!document.hidden)fresher()},9e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){fresher();tick();autoWx();if(T().phase=='ride'&&T().endsAt)awake(true)}});
 
 // 爸媽的話
 const SAMPLE=['你等得好棒','快輪到你囉','輪流玩真好玩','愛你喔','一起玩最開心'].map(text=>({text}));

@@ -1,6 +1,6 @@
 // 聲音：慶祝音樂（即時合成）、實錄音效、朗讀
 const Sound=(()=>{
-let ac,out,on=true,cur=null;const bufs={},raw={};
+let ac,out,on=true,cur=null,bag=[];const bufs={},raw={};
 // 旋律記法：音名八度，x 為拍數倍數，/ 為分割；r 休止。chords 每小節一個，用 - 平分
 const TUNES=[
 ['快樂頌',150,4,'brass','C G C G-C','e5 e5 f5 g5 g5 f5 e5 d5 c5 c5 d5 e5 d5x1.5 c5/2 c5x2',2],
@@ -67,8 +67,18 @@ function score(c,to,i,t0){
   }
   const e=t+reps*all;for(const n of[48,60,64,67,72,76])osc(c,to,'sawtooth',hz(n),e,1.3,.13,{lp:3800});osc(c,to,'sine',120,e,.4,.8,{to:40});hit(c,to,e,1.5,.4,'highpass',4500);
   return e+1.4-t0}
+// 總輸出：平常完全不變形，只有很多聲音疊在一起時才把音量壓低
+function master(c,dest,tap){const i=c.createGain(),k=c.createDynamicsCompressor(),o=c.createGain(),lim=c.createWaveShaper(),n=2049,cv=new Float32Array(n);i.gain.value=.8;
+  k.threshold.value=-14;k.knee.value=8;k.ratio.value=12;k.attack.value=.003;k.release.value=.25;o.gain.value=1;
+  for(let j=0;j<n;j++){const x=j/(n-1)*2-1,a=Math.abs(x);cv[j]=a<.75?x:Math.sign(x)*(.75+.17*Math.tanh((a-.75)/.17))}lim.curve=cv;
+  i.connect(k);k.connect(o);o.connect(lim);lim.connect(dest);if(tap)o.connect(tap);return i}
+// 慶祝曲先在背景算好再播，機器較慢時才不會斷斷續續
+let next=null;const pick=()=>{if(!bag.length){bag=TUNES.map((_,i)=>i);for(let i=bag.length-1;i;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()};
+function render(i,sr=44100){return new Promise((res,rej)=>{const s=parse(TUNES[i]),all=s.len*60/s.bpm;let r=s.rep;while(r*all<7)r++;const sec=r*all+s.pick*60/s.bpm+1.7,O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new O(1,Math.ceil(sec*sr),sr),dur=score(c,c.destination,i,.02);
+  c.oncomplete=e=>{const b=e.renderedBuffer,d=b.getChannelData(0);let p=0;for(let j=0;j<d.length;j++){const a=Math.abs(d[j]);if(a>p)p=a}const g=.85/(p||1);for(let j=0;j<d.length;j++)d[j]*=g;res({i,b,dur})};const q=c.startRendering();q?.catch?.(rej)})}
+function prep(){if(next||!ac)return;const w=next={};render(pick()).then(t=>{Object.assign(w,t)},()=>{if(next==w)next=null})}
 function start(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-  try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const k=ac.createDynamicsCompressor();k.threshold.value=-16;k.ratio.value=6;k.attack.value=.004;k.release.value=.18;out=ac.createGain();out.gain.value=1.5;const lim=ac.createWaveShaper(),cv=new Float32Array(1025);for(let i=0;i<1025;i++)cv[i]=Math.tanh((i/512-1)*1.6)*.97;lim.curve=cv;out.connect(k).connect(lim).connect(ac.destination);for(const n in raw)dec(n)}
+  try{if(!ac){const AC=window.AudioContext||window.webkitAudioContext;try{ac=window.Box?new AC({latencyHint:.15}):new AC()}catch(e){ac=new AC()}out=master(ac,ac.destination);for(const n in raw)dec(n)}
   if(ac.state!='running')ac.resume()}catch{}}
 const dec=n=>{const a=raw[n];if(!a||!ac||bufs[n])return;ac.decodeAudioData(a.slice(0),b=>{bufs[n]=b},()=>{})};
 async function load(list){for(const n of list)fetch('snd/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(a=>{if(a){raw[n]=a;dec(n)}}).catch(()=>{})}
@@ -76,10 +86,8 @@ const ok=()=>on&&ac&&ac.state=='running';
 function buf(b,v=1,o={}){if(!ok()||!b)return null;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=v;s.connect(g).connect(o.to||out);s.start(ac.currentTime+(o.at||0));return{stop(){try{g.gain.setTargetAtTime(0,ac.currentTime,.1);s.stop(ac.currentTime+.5)}catch{}},node:s,dur:b.duration}}
 const clip=(n,v=1,o)=>{const k=[1,2].map(i=>n+i).filter(x=>bufs[x]);return buf(bufs[k[Math.random()*k.length|0]],v,o)};
 function notes(l,type='triangle'){if(ok())for(const[f,t,d,v,o]of l)osc(ac,out,type,f,ac.currentTime+t,d,v||.3,o||{})}
-let bag=[];
 function party(){hush();if(!ok())return{name:'',dur:3};
-  if(!bag.length){bag=TUNES.map((_,i)=>i);for(let i=bag.length-1;i;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}
-  const i=bag.pop(),g=ac.createGain();g.gain.value=1;g.connect(out);const dur=score(ac,g,i,ac.currentTime+.05);
+  const t=next?.b?next:null,i=t?t.i:pick(),g=ac.createGain();g.gain.value=1;g.connect(out);let dur;if(t){dur=t.dur;next=null;buf(t.b,2,{to:g,at:.05})}else{const h=ac.createGain();h.gain.value=.7;h.connect(g);dur=score(ac,h,i,ac.currentTime+.05)}
   clip('clapping',.5,{to:g});clip('clapping',.6,{to:g,at:Math.max(3,dur-2.5)});clip('fireworks',.45,{to:g,at:.3});clip('laughing',.5,{to:g,at:1.2});
   cur=g;return{name:TUNES[i][0],dur}}
 function hush(){if(cur){const g=cur;cur=null;g.gain.setTargetAtTime(0,ac.currentTime,.12);setTimeout(()=>g.disconnect(),900)}}
@@ -111,5 +119,5 @@ async function packFile(f){start();if(!ac)throw new Error('noaudio');let err;
   try{const a=await track(f);if(a)return await limit(pack(a),15000)}catch(e){if(e?.message=='silent')throw e;err=e}
   if(f.size>8e7)throw new Error('big');return limit(pack(await f.arrayBuffer()),20000)}
 function unpack(p){const s=atob(p),b=ac.createBuffer(1,Math.max(1,s.length),SR),d=b.getChannelData(0);for(let i=0;i<s.length;i++){const v=(s.charCodeAt(i)-128)/127;d[i]=Math.sign(v)*(256**Math.abs(v)-1)/255}return b}
-return{playBuf:(b,v)=>buf(b,v||1.3),TUNES,parse,score,start,load,clip,notes,party,hush,say,pack,packFile,track,MAX,playPcm:p=>{try{return buf(unpack(p),1.3)}catch{return null}},set on(v){on=v;if(!v){hush();S?.cancel()}},get on(){return on},get ac(){return ac},bufs}
+return{playBuf:(b,v)=>buf(b,v||1),prep,render,master,TUNES,parse,score,start,load,clip,notes,party,hush,say,pack,packFile,track,MAX,playPcm:p=>{try{return buf(unpack(p),1.3)}catch{return null}},set on(v){on=v;if(!v){hush();S?.cancel()}},get on(){return on},get ac(){return ac},bufs}
 })();
