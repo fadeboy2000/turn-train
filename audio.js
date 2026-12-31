@@ -95,8 +95,13 @@ function nplay(b,v,o={},dur){const h=hN++;let dead=false;const go=x=>{if(dead||!
   if(b.then)b.then(go,()=>{});else go(b);const r={stop(ms){dead=true;NB.aStop(h,ms||150)},dur:dur||b.duration};if(o.to&&o.to.push)o.to.push(r);return r}
 const NC=new Map();
 function buf(b,v=1,o={}){if(!ok()||!b)return null;if(NB)return nplay(b,v,o);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=v;s.connect(g).connect(o.to||out);s.start(ac.currentTime+(o.at||0));return{stop(){try{g.gain.setTargetAtTime(0,ac.currentTime,.1);s.stop(ac.currentTime+.5)}catch{}},node:s,dur:b.duration}}
-const clip=(n,v=1,o)=>{const k=[1,2].map(i=>n+i).filter(x=>bufs[x]);return buf(bufs[k[Math.random()*k.length|0]],v,o)};
-function notes(l,type='triangle'){if(NB){if(!ok())return;const k=type+JSON.stringify(l);let b=NC.get(k);if(!b){if(NC.size>80){const f=NC.keys().next().value;NC.get(f).then(x=>{const i=ids.get(x);if(i)setTimeout(()=>NB.aFree(i),3000)},()=>{});NC.delete(f)}
+const RC=new Map();
+// 換音高：先算好再播，盒子不用即時處理
+function rated(k,r){const id=k+'@'+r;let b=RC.get(id);if(b){RC.delete(id);RC.set(id,b);return b}const a=bufs[k],n=Math.floor(a.length/r);b=ac.createBuffer(1,n,a.sampleRate);const d=b.getChannelData(0),c=a.numberOfChannels;for(let q=0;q<c;q++){const s=a.getChannelData(q);for(let i=0;i<n;i++){const p=i*r,j=p|0,f=p-j;d[i]+=(s[j]*(1-f)+(s[j+1]||0)*f)/c}}
+  if(RC.size>=16){const f=RC.keys().next().value,x=ids.get(RC.get(f));RC.delete(f);if(x)setTimeout(()=>NB.aFree(x),6000)}RC.set(id,b);return b}
+const clip=(n,v=1,o)=>{const k=[1,2].map(i=>n+i).filter(x=>bufs[x]),q=k[Math.random()*k.length|0],r=o&&o.rate||1;return buf(q&&NB&&r!=1?rated(q,r):bufs[q],v,o)};
+let tune=1;
+function notes(l,type='triangle'){if(tune!=1)l=l.map(([f,t,d,v,o])=>[Math.round(f*tune),t,d,v,o&&o.to?{...o,to:Math.round(o.to*tune)}:o]);if(NB){if(!ok())return;const k=type+JSON.stringify(l);let b=NC.get(k);if(!b){if(NC.size>80){const f=NC.keys().next().value;NC.get(f).then(x=>{const i=ids.get(x);if(i)setTimeout(()=>NB.aFree(i),3000)},()=>{});NC.delete(f)}
     b=offline(Math.max(...l.map(n=>n[1]+n[2]))+.1,c=>{for(const[f,t,d,v,o]of l)osc(c,c.destination,type,f,t,d,v||.3,o||{})});NC.set(k,b)}nplay(b,1);return}
   if(ok())for(const[f,t,d,v,o]of l)osc(ac,out,type,f,ac.currentTime+t,d,v||.3,o||{})}
 function party(){hush();if(!ok())return{name:'',dur:3};
@@ -134,5 +139,35 @@ async function packFile(f){start();if(!ac)throw new Error('noaudio');let err;
   try{const a=await track(f);if(a)return await limit(pack(a),15000)}catch(e){if(e?.message=='silent')throw e;err=e}
   if(f.size>8e7)throw new Error('big');return limit(pack(await f.arrayBuffer()),20000)}
 function unpack(p){const s=atob(p),b=ac.createBuffer(1,Math.max(1,s.length),SR),d=b.getChannelData(0);for(let i=0;i<s.length;i++){const v=(s.charCodeAt(i)-128)/127;d[i]=Math.sign(v)*(256**Math.abs(v)-1)/255}return b}
-return{playBuf:(b,v)=>buf(b,v||1),prep,render,master,TUNES,parse,score,start,load,clip,notes,party,hush,say,pack,packFile,track,MAX,sleep(){if(ac&&!NB)ac.suspend()},native:!!NB,offline,playPcm:p=>{try{if(NB){if(!ok())return null;const b=unpack(p);return nplay(offline(b.duration,c=>{const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start()}),1.05,{},b.duration)}return buf(unpack(p),1.3)}catch{return null}},set on(v){on=v;if(!v){hush();S?.cancel()}},get on(){return on},get ac(){return ac},bufs}
+return{playBuf:(b,v)=>buf(b,v||1),prep,render,master,TUNES,parse,score,start,load,clip,notes,party,hush,say,pack,packFile,track,MAX,sleep(){if(ac&&!NB)ac.suspend()},native:!!NB,offline,playPcm:p=>{try{if(NB){if(!ok())return null;const b=unpack(p);return nplay(offline(b.duration,c=>{const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start()}),1.05,{},b.duration)}return buf(unpack(p),1.3)}catch{return null}},set tune(v){tune=v},set on(v){on=v;if(!v){hush();S?.cancel()}},get on(){return on},get ac(){return ac},bufs}
+})();
+
+// 互動的變化：點綴音、動作、路上的旋律。每次都避開最近用過的
+const Fun=(()=>{
+const R=Math.random,last={},pick=(k,n)=>{const l=last[k]=last[k]||[];let i;do i=R()*n|0;while(l.includes(i));l.push(i);if(l.length>Math.min(4,n-1))l.shift();return i};
+const h=(b,s)=>Math.round(b*2**(s/12)),up=[0,4,7,12],KEYS=[523,587,659,698,784];
+const F=[
+b=>[up.map((s,i)=>[h(b,s),i*.08,.3,.24]),'triangle'],
+b=>[[12,7,4,0].map((s,i)=>[h(b,s),i*.08,.3,.24]),'triangle'],
+b=>[[0,2,4,5,7,9,11,12].map((s,i)=>[h(b,s),i*.045,.14,.22]),'sine'],
+b=>[[0,7,0,7,12].map((s,i)=>[h(b,s),i*.09,.1,.13]),'square'],
+b=>[[0,.13,.3].map((t,i)=>[180+i*70,t,.22,.45,{to:620+i*160}]),'sine'],
+b=>[[0,4,7,11,14].map((s,i)=>[h(b*2,s),i*.05,.8,.13]),'sine'],
+b=>[[0,0,0,12].map((s,i)=>[h(b/2,s),[0,.12,.24,.42][i],.16,.4,{to:h(b/2,s-7)}]),'triangle'],
+b=>[[0,.07,.14,.21,.28,.35].map((t,i)=>[500+((i*37)%5)*190,t,.07,.35,{to:1500}]),'sine'],
+b=>[[[b,0,.5,.3,{to:b*2,sus:1}],[b*1.5,.42,.5,.22,{to:b*3,sus:1}]],'sine'],
+b=>[[4,3,4,3,4,-1,2,0].map((s,i)=>[h(b,s),i*.075,.12,.2]),'triangle'],
+b=>[[[b/2,0,.2,.35],[b,.1,.2,.2],[h(b,4),.1,.2,.2],[b/2,.3,.2,.35],[b,.4,.4,.2],[h(b,7),.4,.4,.2]],'triangle'],
+b=>[[0,4,7,12,16].map(s=>[h(b,s),0,.9,.11]).concat([[b*4,.14,.5,.08]]),'sine'],
+b=>[[[1800,0,.3,.16,{to:300}],[300,.26,.1,.5,{to:90}]],'sine'],
+b=>[[0,.16,.32].map((t,i)=>[h(b,[0,5,9][i]),t,.34,.12,{sus:1,lp:2200}]),'sawtooth']];
+function flourish(d=.28){const[l,t]=F[pick('f',F.length)](KEYS[pick('k',KEYS.length)]);setTimeout(()=>Sound.notes(l,t),d*1000)}
+const ACT=['flip','turn3','grow2','jelly','bounce3','tumble','shy','float2'];
+function act(e,k){const b=e.querySelector('.tap')||e;b.classList.remove('hop',...ACT.map(a=>'a-'+a));void b.getBoundingClientRect();b.classList.add('a-'+(k||ACT[pick('a',ACT.length)]))}
+// 路過景物時，依序彈出一首歌
+let song=null,at=0,ty='triangle';const SONGS=[0,8,9,10,11,16,18];
+function newSong(){const s=Sound.parse(Sound.TUNES[SONGS[pick('s',SONGS.length)]]);song=s.notes.map(n=>n[2]);at=0;ty=['triangle','sine'][R()*2|0]}
+function step(v=.2){if(!song||at>=song.length)newSong();const f=440*2**((song[at++]-69)/12);Sound.notes([[Math.round(f),0,.38,v],[Math.round(f*2),0,.2,v*.35]],ty)}
+const rate=()=>[.8,.9,1,1.12,1.26][pick('r',5)];
+return{flourish,act,step,newSong,rate,pick,F}
 })();
