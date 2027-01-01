@@ -40,6 +40,12 @@
 .on-door{transition:transform .3s;transform-origin:0 50%}.open .on-door{transform:scaleX(.12)}
 .on-lit{fill:#51689c}.open .on-lit{animation:lit 2.2s steps(1);animation-delay:var(--d)}@keyframes lit{0%,85%{fill:#ffe27a}}
 .on-red{fill:#5c2f36}.on-green{fill:#5fd07a}.stop .on-red{fill:#ff5a4d}.stop .on-green{fill:#2c5a3c}
+/* 3D 冒險 */
+#r3{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#8acbf0}#r3[hidden]{display:none}#r3 canvas,.lay3{position:absolute;left:0;top:0;width:100%;height:100%;display:block}.lay3{overflow:hidden;touch-action:none}
+.ret{position:absolute;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none}.ret i{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border:7px dashed #ffc933;border-radius:50%;box-sizing:border-box;animation:ret 5s linear infinite}@keyframes ret{to{transform:rotate(360deg)}}.ret b{position:absolute;left:-46px;top:-92px;width:92px;height:38px;line-height:32px;box-sizing:border-box;border-radius:19px;background:#ffc933;border:3px solid #fff;color:#17335c;font-weight:400;font-size:21px;text-align:center}.ret.dn b{top:54px}.ret.pk i{border-color:#ff8fa8}.ret.pk b{background:#ff8fa8}
+.w3{position:absolute;font-size:36px;color:#fff;white-space:nowrap;pointer-events:none;text-shadow:-3px 0 #31507f,3px 0 #31507f,0 3px #31507f,0 -3px #31507f,2px 2px #31507f,-2px 2px #31507f,2px -2px #31507f,-2px -2px #31507f;animation:w3 1.4s both}@keyframes w3{0%{transform:translate(-50%,-50%) scale(.3)}20%{transform:translate(-50%,-50%) scale(1.25)}35%,75%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(-50%,-110%);opacity:0}}
+.mir{position:absolute;right:26px;top:74px;width:96px;height:96px;border:6px solid #31507f;border-radius:26px;overflow:hidden;background:#cfe2fa;pointer-events:none}.mir svg{width:100%;height:auto;display:block}
+.td>#sky,.td>#far,.td>#mid,.td>#wld,.td>#fgd,.td>#tint,.td>#fallsvg{display:none}.td>#world{visibility:hidden}
 /* 每次不同的反應 */
 .a-flip{animation:a-flip .9s}@keyframes a-flip{40%{transform:translateY(-46px) rotate(190deg)}80%{transform:translateY(0) rotate(360deg) scale(1.1,.9)}100%{transform:rotate(360deg)}}
 .a-turn3{animation:a-turn3 .3s 3 linear}@keyframes a-turn3{50%{transform:scaleX(-1)}}

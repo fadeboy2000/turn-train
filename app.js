@@ -42,10 +42,10 @@ const V={
 home:()=>(S.plan>=0?`<div class="plan"><b>約好了：${ACT[S.plan]}</b><button data-a="planned">做完了</button></div>`:'')+(S.stars>=S.goal?`<button class="go" data-a="reward">星星集滿了！一起選活動</button>`:'')+
  `<h2>誰想玩玩具？</h2><div class="two">${[0,1].map(i=>`<button class="kid k${i}" data-a="want" data-i="${i}">${pic(i)}${nm(i)}</button>`).join('')}</div><button class="link" data-a="set">每趟 ${span(S.secs)}，點這裡調整</button>${S.city||S.wx!='auto'?'':'<button class="link" data-a="set">填上城市，天空就會跟著當地天氣變</button>'}`,
 ask:t=>`<h2>${nm(t.who)}先問一聲</h2>${bubble(t.who,'我可以玩嗎？')}<p>${nm(1-t.who)}，你想怎麼回答？</p><div class="two"><button class="ans k${1-t.who}" data-a="yes"><svg aria-hidden="true"><use href="#i-give"/></svg>好，換你玩</button><button class="ans k${1-t.who}" data-a="later"><svg aria-hidden="true"><use href="#i-train"/></svg>我再玩一趟，<br>到站就換你</button></div><button class="link" data-a="home">回上一步</button>`,
-ready:t=>`<h2>${nm(t.who)}先玩，到站換${nm(1-t.who)}</h2>${bubble(1-t.who,'好，我等你')}${hold('start','爸媽按住發車','go')}<button class="link" data-a="home">回上一步</button>`,
-ride:t=>`<h2 id="msg"></h2><p><span id="clock"></span></p><p>點點看畫面裡的東西。下面三顆由爸媽按住。</p><div class="three">${hold('pause',t.endsAt?'暫停':'繼續開')}${hold('arrive','提早到站')}${hold('home','結束')}</div>`,
+ready:t=>`<h2>${nm(t.who)}先玩，到站換${nm(1-t.who)}</h2>${bubble(1-t.who,'好，我等你')}${hold('start','爸媽按住發車','go')}${Ride3D.ok?hold('start3','爸媽按住：3D 冒險，射泡泡'):''}<button class="link" data-a="home">回上一步</button>`,
+ride:t=>`<h2 id="msg"></h2><p><span id="clock"></span></p><p>${t.d3?'點灰灰的朋友，發射泡泡。左右滑可以換邊。':'點點看畫面裡的東西。'}下面三顆由爸媽按住。</p><div class="three">${hold('pause',t.endsAt?'暫停':'繼續開')}${hold('arrive','提早到站')}${hold('home','結束')}</div>`,
 arrive:t=>`<h2>到站囉！</h2>${bubble(t.who,'換你玩','said')}<p>${nm(t.who)}把玩具交給${nm(1-t.who)}</p>`,
-thanks:t=>`<h2>${nm(t.who)}拿到玩具了</h2>${bubble(t.who,'謝謝你')}${hold('star','爸媽按住：得一顆星，再發車','go')}${hold('starend','爸媽按住：得一顆星，玩到這裡')}`,
+thanks:t=>`<h2>${nm(t.who)}拿到玩具了</h2>${bubble(t.who,'謝謝你')}${hold('star','爸媽按住：得一顆星，再發車','go')}${Ride3D.ok?hold('star3',t.d3?'爸媽按住：得一顆星，換回原本玩法':'爸媽按住：得一顆星，玩 3D 冒險'):''}${hold('starend','爸媽按住：得一顆星，玩到這裡')}`,
 reward:()=>{const same=picks[0]>=0&&picks[0]==picks[1],n=picks[0]<0?0:picks[1]<0?1:-1,full=S.stars>=S.goal;
  return `<h2>${!full?`再 ${S.goal-S.stars} 顆星，就能一起選活動`:same?'選好了，一起去！':n>=0?nm(n)+'想選哪個？':'不一樣耶，商量一下再選'}</h2>${full&&n>=0?`<div class="face">${pic(n)}</div>`:''}<div class="two">${ACT.map((a,i)=>`<button class="act ${same&&picks[0]==i?'same':''}" data-a="pick" data-i="${i}" ${full?'':'disabled'}><svg><use href="#a${i}"/></svg>${a}<span>${picks.map((p,k)=>p==i?pic(k):'').join('')}</span></button>`).join('')}</div>${full&&same?hold('choose','爸媽按住：就選這個','go'):full&&n<0?'<button class="go" data-a="repick">商量好了，重新選</button>':''}<button class="link" data-a="home">回首頁</button>`}
 };
@@ -61,7 +61,7 @@ let base={v:VEH[Math.random()*VEH.length|0],seed:Math.random()*1e9|0};
 function tick(){
   const t=T(),ms=left(),on=t.phase=='ride',end=t.phase=='arrive'||t.phase=='thanks',v=Art.VEH[t.v]?t.v:base.v,seed=Number.isFinite(t.seed)?t.seed:base.seed;
   let r=t.phase=='thanks'||t.phase=='ask'?1-t.who:t.who;if(r!==0&&r!==1)r=0;
-  Scene.show({v,seed,f:on?1-ms/t.dur:end?1:0,go:on&&!!t.endsAt,rider:r,waiter:1-r,happy:end,play:on||t.phase=='home'});$('scene').classList.toggle('party',t.phase=='arrive');
+  Scene.show({v,seed,f:on?1-ms/t.dur:end?1:0,go:on&&!!t.endsAt,rider:r,waiter:1-r,happy:end,play:on||t.phase=='home'});$('scene').classList.toggle('party',t.phase=='arrive');ride3(t,v,seed,r,on,end);
   if(on&&$('clock')){
     const s=Math.ceil(ms/1000),near=ms<Math.min(60000,t.dur*.25),m=!t.endsAt?Art.VEH[v].name+'休息中':near?`快到站囉，${S.names[t.who]}準備換人`:`${S.names[t.who]}玩，${S.names[1-t.who]}在車站等`;
     if($('msg').textContent!=m)$('msg').textContent=m;
@@ -70,19 +70,24 @@ function tick(){
     if(t.endsAt&&ms<=0)arrive();
   }
 }
+// 3D 冒險：同一趟路，換成第一人稱畫面
+let k3='';function ride3(t,v,seed,r,on,end){if(!t.d3||!(on||end)||!Ride3D.ok){if(Ride3D.on){Ride3D.hide();Scene.asleep=false}k3='';return}
+  const k=[v,seed,r,t.phase=='thanks'?'':0].join();if(!Ride3D.on){if(!Ride3D.scene({v,seed,driver:r}))return;Scene.asleep=true;Ride3D.start();k3=''}
+  else if(on&&k3!=''&&k3!=k){Ride3D.scene({v,seed,driver:r});Ride3D.start()}
+  if(on){k3=k;Ride3D.pause(!t.endsAt)}else if(k3!='end'){k3='end';Ride3D.pause(false);if(t.phase=='arrive')Ride3D.arrive(()=>Ride3D.cheer())}}
 let voiceT=0;
-function depart(who,more){setTimeout(()=>Sound.prep(),1500);warned=false;Sound.hush();Scene.calm();clearTimeout(voiceT);const dur=S.secs*1000,ride=more?newRide():{v:T().v,seed:T().seed};if(!ride.v)Object.assign(ride,newRide());awake(true);go({phase:'ride',who,dur,endsAt:Date.now()+dur,...ride},more);Scene.horn();voiceT=setTimeout(()=>{if(T().phase=='ride'){const F=Art.THEME[T().v].find;say(`${Art.VEH[T().v].name}出發囉。找找看，${F.t}在哪裡？`)}},1500)}
-function arrive(){awake(false);clearTimeout(voiceT);window.speechSynthesis?.cancel();const p=Sound.party(),n=S.names[T().who];go({phase:'arrive',who:T().who});Scene.party(p.name);voiceT=setTimeout(()=>{if(T().phase=='arrive')say(`到站囉。${n}，請說，換你玩`)},p.dur*1000)}
+function depart(who,more,d3){setTimeout(()=>Sound.prep(),1500);warned=false;Sound.hush();Scene.calm();clearTimeout(voiceT);const dur=S.secs*1000,ride=more?newRide():{v:T().v,seed:T().seed};if(!ride.v)Object.assign(ride,newRide());awake(true);go({phase:'ride',who,dur,endsAt:Date.now()+dur,...ride,d3:d3===undefined?!!T().d3:d3},more);Scene.horn();voiceT=setTimeout(()=>{if(T().phase=='ride'){if(T().d3){say('3D 冒險，出發囉。點灰灰的朋友，發射泡泡');return}const F=Art.THEME[T().v].find;say(`${Art.VEH[T().v].name}出發囉。找找看，${F.t}在哪裡？`)}},1500)}
+function arrive(){awake(false);clearTimeout(voiceT);window.speechSynthesis?.cancel();const p=Sound.party(),n=S.names[T().who];go({phase:'arrive',who:T().who,d3:T().d3});Scene.party(p.name);voiceT=setTimeout(()=>{if(T().phase=='arrive')say(`到站囉。${n}，請說，換你玩`)},p.dur*1000)}
 const A={
 want:e=>{const i=+e.dataset.i;go({phase:'ask',who:i,...newRide()});say(`${S.names[i]}，請說，我可以玩嗎？`)},
 hear:e=>say(e.dataset.t),yes:()=>{const w=T().who;go({phase:'thanks',who:w});say(`好，換你玩。${S.names[w]}，請說，謝謝你`)},later:()=>{const w=T().who;go({phase:'ready',who:1-w});say(`我再玩一趟，到站就換你。${S.names[w]}，請說，好，我等你`)},
-said:()=>{Sound.hush();Scene.calm();clearTimeout(voiceT);ding();go({phase:'thanks',who:1-T().who});setTimeout(()=>say(`${S.names[T().who]}，請說，謝謝你`),700)},
+said:()=>{Sound.hush();Scene.calm();clearTimeout(voiceT);ding();go({phase:'thanks',who:1-T().who,d3:T().d3});setTimeout(()=>say(`${S.names[T().who]}，請說，謝謝你`),700)},
 home:()=>{awake(false);Sound.hush();Scene.calm();clearTimeout(voiceT);base=newRide();picks=[-1,-1];go({phase:'home'})},set:()=>openSet(),planned:()=>put({plan:-1}),
 reward:()=>{picks=[-1,-1];go({phase:'reward'});if(S.stars>=S.goal)say(`星星集滿了！${S.names[0]}想選哪個？`)},repick:()=>{picks=[-1,-1];draw()},
 pick:e=>{const n=picks[0]<0?0:picks[1]<0?1:-1;if(n<0)return;picks[n]=+e.dataset.i;const d=n&&picks[0]!=picks[1];if(n&&!d)ding();say(ACT[picks[n]]+(d?'。不一樣耶，商量一下再選':n?'':`。${S.names[1]}想選哪個？`));draw()},
-start:()=>depart(T().who),arrive,
-pause:()=>{const t=T();if(t.endsAt)go({phase:'ride',who:t.who,dur:t.dur,left:left()});else{awake(true);go({phase:'ride',who:t.who,dur:t.dur,endsAt:Date.now()+t.left})}},
-star:()=>{pop();depart(T().who,{stars:S.stars+1})},starend:()=>{pop();ding();go({phase:'home'},{stars:S.stars+1})},
+start:()=>depart(T().who,undefined,false),start3:()=>depart(T().who,undefined,true),arrive,
+pause:()=>{const t=T();if(t.endsAt)go({phase:'ride',who:t.who,dur:t.dur,left:left(),d3:t.d3});else{awake(true);go({phase:'ride',who:t.who,dur:t.dur,endsAt:Date.now()+t.left,d3:t.d3})}},
+star:()=>{pop();depart(T().who,{stars:S.stars+1})},star3:()=>{pop();depart(T().who,{stars:S.stars+1},!T().d3)},starend:()=>{pop();ding();go({phase:'home'},{stars:S.stars+1})},
 choose:()=>{const p=picks[0];picks=[-1,-1];ding();go({phase:'home'},{plan:p,stars:S.stars-S.goal})}
 };
 function pop(){const b=$('stars');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
@@ -107,7 +112,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){fresher()
 // 爸媽的話
 const SAMPLE=['你等得好棒','快輪到你囉','輪流玩真好玩','愛你喔','一起玩最開心'].map(text=>({text}));
 const LINK=HOME?location.href.split('#')[0]+(Cloud.link(location.hash)?location.hash:localStorage.getItem('tt-link')||''):'',inApp=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent);
-let vdb=null,voices=[],stopRec=null,playing=null,vbusy=false;
+let msg3=null,vdb=null,voices=[],stopRec=null,playing=null,vbusy=false;
 const vm=t=>{$('vm').textContent=t;if(t)$('vm').scrollIntoView({block:'nearest'})},help=(on,go)=>{$('vh').hidden=!on;if(go)$('vh').scrollIntoView({block:'end'})};
 if(HOME){$('vh').querySelector('b').textContent='這裡沒有開放麥克風';$('vh').querySelector('ol').innerHTML='<li>用 Safari 打開這一頁，再按一次「開始錄音」。</li><li>跳出詢問時，選「允許」。</li><li>如果之前選了不允許，請到 iPhone 的設定，在 Safari 的「麥克風」改成「詢問」。</li>'}$('vu').value=LINK;$('vu').onfocus=()=>$('vu').select();if(inApp)help(true);
 $('vk').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(LINK);ok=true}catch{try{$('vu').focus();$('vu').setSelectionRange(0,999);ok=document.execCommand('copy')}catch{}}$('vk').textContent=ok?'複製好了，請到 Safari 貼上':'請長按下面的連結來複製';setTimeout(()=>{$('vk').textContent='複製連結'},5000)};
@@ -165,5 +170,6 @@ if(!HOME)(async()=>{try{const s=await window.claude?.use?.('sample');if(!s)retur
 $('kids').innerHTML=Kids.defs;Sound.on=S.sound;
 Sound.load('dog rooster pig cow frog cat hen sheep crow chirping_birds water_drops thunderstorm clapping laughing siren car_horn engine train church_bells airplane fireworks helicopter wind door_wood_knock clock_alarm pouring_water hand_saw snoring sneezing crackling_fire'.split(' ').flatMap(n=>n=='chirping_birds'||n=='wind'?[n+1]:[n+1,n+2]));
 Scene.init($('world'),{msgs:()=>voices.length?voices:SAMPLE,redraw:tick,praise:F=>say(`${F.t}全部找到了，好厲害`),clock:()=>window.__now?new Date(window.__now):new Date()});
+Ride3D.init($('scene'),{hud:$('hud'),before:$('hud'),msgs:()=>voices.length?voices:SAMPLE,hushMsg(){msg3?.stop?.();msg3=null;window.speechSynthesis?.cancel()},speakMsg(m,done){msg3=m.pcm&&Sound.playPcm(m.pcm);if(msg3)setTimeout(done,msg3.dur*1000+300);else if(m.pcm)setTimeout(done,1200);else Sound.say(m.text,done)},wx:()=>S.wx!='auto'?S.wx:W?W.cond:'clear',fail(){Scene.asleep=false}});
 drawV();applyWx();draw();setInterval(tick,50);
 }

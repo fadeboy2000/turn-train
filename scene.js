@@ -88,7 +88,7 @@ function show(s){ // {v,seed,f,go,rider,waiter,happy}
 const PAL={day:['#3b95dc','#8acbf0','#e6f5f2','#9ed08a','#7abf63','#57a648','#ffffff','#cbdff0','#8db7d2','#3f8a45'],dawn:['#6f90cf','#f7bfae','#ffe9bd','#a9c08c','#86ab6a','#609252','#fff1e6','#eebfb4','#a593b8','#4b7a45'],dusk:['#4b4f9b','#f08b6c','#ffd38e','#97995f','#738351','#506c46','#ffdfc4','#cb8a99','#775b8f','#41573a'],night:['#0c1740','#20376d','#46629b','#31606a','#244d54','#193d44','#52699c','#374d80','#26396b','#2f6a63']};
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 function sunTimes(d){const n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),dec=-23.44*Math.cos(6.283*(n+10)/365)*Math.PI/180,la=24*Math.PI/180,h=Math.acos(clamp((Math.sin(-.0145)-Math.sin(la)*Math.sin(dec))/(Math.cos(la)*Math.cos(dec)),-1,1))*229.18,B=6.283*(n-81)/364,eq=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);return[716-eq-h,716-eq+h]}
-let clock=()=>new Date();const setv=(k,v)=>(svg.closest('[data-sky]')||svg).style.setProperty(k,v);
+let asleep=false,clock=()=>new Date();const setv=(k,v)=>(svg.closest('[data-sky]')||svg).style.setProperty(k,v);
 function paintSky(){
   const d=clock(),t=d.getHours()*60+d.getMinutes(),hm=s=>{const m=/^(\d{1,2}):(\d\d)$/.exec(s||'');return m?m[1]*60+ +m[2]:0},st=sunTimes(d);let rise=hm(wx.sunrise)||st[0],set=hm(wx.sunset)||st[1];if(set-rise<300)[rise,set]=st;
   const ks=[[0,'night'],[rise-45,'night'],[rise,'dawn'],[rise+60,'day'],[set-75,'day'],[set-5,'dusk'],[set+45,'night'],[1441,'night']];let i=0;while(i<ks.length-2&&t>=ks[i+1][0])i++;
@@ -120,7 +120,7 @@ function spawn(kind){const dir=R()<.5?1:-1;let T,html,w=60,y,m={dir,kind};
   if(kind=='ban'){const all=msgs();if(!all.length)return;let i=R()*all.length|0;if(all.length>1&&i==lastMsg)i=(i+1)%all.length;lastMsg=i;m.msg=all[i];const b=banSvg(m.msg.text,dir);html=b.html;w=b.w;y=106+R()*Math.min(90,H*.2);m.v=62}
   else{const set=kind=='lane'?Art.LANE:Art.SKY;const names=(kind=='lane'?cur.M.cars:cur.M.sky).filter(n=>n!=cur['l'+kind]);const n=pick(names);cur['l'+kind]=n;T=set[n];m.T=T;html=`<g class="tap"><circle cy="-22" r="38" fill="transparent"/><g class="bod"><g transform="scale(${dir*.95} .95)">${T.b}</g></g></g>`;m.v=T.v;y=kind=='lane'?H-(['sea','cloud'].includes(cur.M.lane)?24:28):96+R()*70}
   m.x=dir>0?-50:W+50;m.w=w;m.y=y;m.el=g(html,`translate(${m.x} ${y})`,kind=='lane'?$('cars'):$('fly'));m.el.tapInfo=m;movers.push(m)}
-function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1000||0);last=ts;if(document.hidden||!cur.V)return;
+function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1000||0);last=ts;if(document.hidden||!cur.V||asleep)return;
   if(cur.go&&!still||cur.go){for(const q of['sky','lane','ban']){next[q]-=dt;if(next[q]<=0){const c=movers.filter(m=>m.kind==q).length;if(c<(q=='ban'?1:2))spawn(q);next[q]={sky:5+R()*5,lane:3+R()*4,ban:20+R()*10}[q]}}}
   for(const m of movers){if(m.kind=='lane'&&ts<red)continue;if(m.hold){if(m.until&&ts>m.until)m.hold=m.until=0;continue}m.x+=m.dir*m.v*dt;const y=m.y+(m.kind=='lane'?0:Math.sin(ts/600+m.v)*4);m.el.setAttribute('transform',`translate(${m.x.toFixed(1)} ${y.toFixed(1)})`)}
   movers=movers.filter(m=>{const gone=m.dir>0?m.x-m.w>W+60:m.x+m.w<-60;if(gone)m.el.remove();return!gone})}
@@ -155,5 +155,5 @@ let o_={};function init(el,o){svg=el;o_=o;msgs=o.msgs;clock=o.clock||clock;svg.i
   size();svg.addEventListener('click',tap);const ro=new ResizeObserver(()=>{const a=W,b=H;size();if(a!=W||b!=H)o.redraw()});ro.observe(svg);requestAnimationFrame(frame);setInterval(paintSky,60000)}
 // 電視版共用：畫天空、車站、橫幅，播放同一套音效
 const sky=(el,M,w,h,weather)=>{svg=el;W=w;H=h;cur={M};wx=weather||wx;paintSky()};
-return{sky,stnSvg,banSvg,play,rng,mix,init,show,horn,party,calm,setWeather(w){wx=w||{cond:'clear'};if(cur.V)paintSky()},get theme(){return cur.M},get movers(){return movers},spawn}
+return{set asleep(v){asleep=v},sky,stnSvg,banSvg,play,rng,mix,init,show,horn,party,calm,setWeather(w){wx=w||{cond:'clear'};if(cur.V)paintSky()},get theme(){return cur.M},get movers(){return movers},spawn}
 })();
