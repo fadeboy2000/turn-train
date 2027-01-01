@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html data-v="4.5" lang="zh-Hant-TW"><head><meta charset="utf-8">
+<html data-v="4.6" lang="zh-Hant-TW"><head><meta charset="utf-8">
 <title>輪流小火車</title><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="輪流小火車"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="claude:search" content="輪流小火車是給兩個孩子輪流玩玩具用的手機計時遊戲。一人先問「我可以玩嗎？」，大人按住發車，火車、公車、小船、飛機、熱氣球或火箭沿著隨機路線開到換人站，到站播放慶祝音樂並換人。等待時可以點動物、車輛、雲朵和帶著爸媽錄音的風箏。背景是隨時間與天氣變化的手繪風景。也可稱為輪流計時器、分享玩具計時器、turn-taking timer。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="scene.css?v=4.5">
+<link rel="stylesheet" href="scene.css?v=4.6">
 <style>
 :root{color-scheme:light dark;--panel:light-dark(#fff,#0e1a38);--ink:light-dark(#17335c,#eef3ff);--soft:light-dark(#e4f3fb,#1e3161);--mute:light-dark(#4a6488,#a9bbdf);--red:#d93a26;--yel:#ffc933}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -42,6 +42,7 @@ p{margin:0;text-align:center;color:var(--mute);font-size:16px}
 .hold::before{content:"";position:absolute;inset:0;background:#0000003d;transform:scaleX(0);transform-origin:0 0;z-index:-1}
 .hold.on::before{transform:scaleX(1);transition:transform .8s linear}
 .link{background:none;color:var(--mute);min-height:44px;padding:4px}
+.m3{background:#31507f;color:#fff;font-size:20px;min-height:54px;width:100%;margin-top:10px}.m3.on{background:#e4f3fb;color:var(--ink,#17335c);font-size:17px;min-height:44px}
 .ans{display:grid;justify-items:center;align-content:start;gap:4px;border-radius:24px}.ans svg{width:64px;height:64px}
 .face{height:86px}.face svg{display:block;width:80px;height:86px;margin:auto}
 .act{display:grid;justify-items:center;gap:2px;padding:8px}.act>svg{width:56px;height:56px}.act span{display:flex;height:38px}.act span svg{width:30px;height:38px}
@@ -66,6 +67,7 @@ dialog h3{font-weight:400;font-size:19px;margin:14px 0 0}dialog p{text-align:sta
 .rec{background:var(--red)!important;color:#fff}
 #vl{display:grid;gap:8px}.vi{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:16px;padding:4px 4px 4px 14px}.vi span{flex:1;overflow-wrap:anywhere}.vi button{background:var(--panel);min-height:44px;padding:6px 12px}
 details{color:var(--mute);font-size:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+#tmr{flex:1;max-width:300px;background:var(--panel);border-radius:28px;padding:7px 10px;gap:12px}#tmr[hidden]{display:none}#tmr svg{width:82px;height:82px}#tmr b{font-size:72px;color:var(--ink)}#tmr.low b{color:#e0342a}.riding h1,.riding #stars{display:none}.riding #gear{margin-left:auto;align-self:flex-start}.riding #hud{top:118px}.riding .mir{top:118px}
 #hud{position:absolute;top:64px;left:16px;display:flex;gap:1px;background:var(--panel);border-radius:16px;padding:4px 8px;pointer-events:none}#hud:empty{display:none}#hud svg{width:21px;height:23px}#hud svg g{opacity:.28;filter:grayscale(1)}#hud .got g{opacity:1;filter:none}#hud .got{animation:pop .5s}#hud.all{animation:pop .5s 3}.party #hud{visibility:hidden}
 #vr{width:100%;margin:10px 0}#vr:not(.rec){background:var(--ink);color:var(--panel)}#vm:not(:empty),#vh,#vl{margin-top:10px}#vm:not(:empty){background:var(--yel);color:#17335c;border-radius:14px;padding:10px 14px;font-size:17px}
 #vh{background:var(--soft);border-radius:18px;padding:14px;gap:10px}#vh:not([hidden]){display:grid}#vh ol{margin:0;padding-left:1.4em;color:var(--ink)}#vh button{background:var(--ink);color:var(--panel)}#vh input{font-size:14px}
@@ -82,7 +84,7 @@ details{color:var(--mute);font-size:14px}summary{cursor:pointer;min-height:44px;
 <symbol id="a3" viewBox="0 0 60 60"><path d="M30 8L5 53h50z" fill="#5a78c9"/><path d="M30 8l25 45H42z" fill="#3f5aa6"/><path d="M30 25L18 53h24z" fill="#17335c"/><path d="M30 8V2l10 3-10 4" fill="#ffc933"/><circle cx="30" cy="45" r="4" fill="#ffc933"/></symbol>
 <g id="kids"></g></svg>
 <div id="app">
-<header><h1>輪流小火車</h1><button id="stars" aria-label="我們的星星"><svg><use href="#i-star"/></svg><span id="sn"></span></button><button id="gear" aria-label="設定"><svg><use href="#i-gear"/></svg></button></header>
+<header><div id="tmr" hidden></div><h1>輪流小火車</h1><button id="stars" aria-label="我們的星星"><svg><use href="#i-star"/></svg><span id="sn"></span></button><button id="gear" aria-label="設定"><svg><use href="#i-gear"/></svg></button></header>
 <div id="scene"><svg id="world" role="img" aria-label="開往換人站的交通工具，畫面裡的東西可以點"></svg><div id="hud" role="img"></div><div id="conf"></div></div>
 <main id="panel" aria-live="polite"></main></div>
 <dialog id="set" aria-label="設定"><h2>爸媽設定</h2>
@@ -98,5 +100,5 @@ details{color:var(--mute);font-size:14px}summary{cursor:pointer;min-height:44px;
 <h3>天空和天氣</h3><p>日出、日落和夜晚跟著手機時間走。填城市後，就能讀取當地天氣。</p>
 <div class="row"><input id="city" maxlength="20" autocomplete="off" placeholder="城市，例如：台中" aria-label="城市"><button class="x" id="wget">讀取天氣</button></div><p id="wm" role="status"></p><div class="opts" id="wopt"></div>
 <details><summary>音效來源</summary><p>動物、車輛、掌聲等實錄音效取自 ESC-50 資料集（Karol J. Piczak，CC BY-NC，僅供非商業使用），已剪短並調整音量。青蛙：reinsamba；母雞：dobroide、Grigore；引擎：BoilingSand、lonemonk（皆為 CC BY，freesound.org）。其餘片段為 CC0。海豚、鯨魚、外星人等音效由程式合成。慶祝音樂為傳統與古典曲調的重新編曲，以及三首自製短曲。</p></details>
-<div><p id="sync"></p><p>版本 4.5。</p><button class="go" id="done">完成</button></div></dialog>
-<script>window.FAMILY=1</script><script src="audio.js?v=4.5"></script><script src="kids.js?v=4.5"></script><script src="art.js?v=4.5"></script><script src="art2.js?v=4.5"></script><script src="scene.js?v=4.5"></script><script src="gl3.js?v=4.5"></script><script src="ride3d_models.js?v=4.5"></script><script src="ride3d.js?v=4.5"></script><script src="cloud.js?v=4.5"></script><script src="app.js?v=4.5"></script></body></html>
+<div><p id="sync"></p><p>版本 4.6。</p><button class="go" id="done">完成</button></div></dialog>
+<script>window.FAMILY=1</script><script src="audio.js?v=4.6"></script><script src="kids.js?v=4.6"></script><script src="art.js?v=4.6"></script><script src="art2.js?v=4.6"></script><script src="scene.js?v=4.6"></script><script src="gl3.js?v=4.6"></script><script src="ride3d_models.js?v=4.6"></script><script src="ride3d.js?v=4.6"></script><script src="cloud.js?v=4.6"></script><script src="app.js?v=4.6"></script></body></html>

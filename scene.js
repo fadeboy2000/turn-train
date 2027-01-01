@@ -157,3 +157,9 @@ let o_={};function init(el,o){svg=el;o_=o;msgs=o.msgs;clock=o.clock||clock;svg.i
 const sky=(el,M,w,h,weather)=>{svg=el;W=w;H=h;cur={M};wx=weather||wx;paintSky()};
 return{set asleep(v){asleep=v},sky,stnSvg,banSvg,play,rng,mix,init,show,horn,party,calm,setWeather(w){wx=w||{cond:'clear'};if(cur.V)paintSky()},get theme(){return cur.M},get movers(){return movers},spawn}
 })();
+
+// 倒數計時：數字給大人，會變小的圓餅給還不識字的孩子
+const Timer={make(el){el.classList.add('tmr');el.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#fff" stroke="#17335c" stroke-width="4"/><circle class="pie" cx="50" cy="50" r="21" fill="none" stroke-width="42" transform="rotate(-90 50 50)"/></svg><b role="timer"></b>'},
+  set(el,ms,dur){if(!el.firstChild)this.make(el);const s=Math.max(0,Math.ceil(ms/1000)),f=Math.max(0,Math.min(1,ms/dur)),L=2*Math.PI*21,a=(f*L).toFixed(1),p=el.querySelector('.pie'),b=el.querySelector('b'),c=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    if(p.dataset.a!=a){p.dataset.a=a;p.style.strokeDasharray=a+' '+(L+1)}if(b.textContent!=c)b.textContent=c;
+    el.classList.toggle('mid',f<=.5&&f>.25&&s>10);el.classList.toggle('low',f<=.25||s<=10);el.classList.toggle('ten',s<=10&&s>0)}};

@@ -40,6 +40,9 @@
 .on-door{transition:transform .3s;transform-origin:0 50%}.open .on-door{transform:scaleX(.12)}
 .on-lit{fill:#51689c}.open .on-lit{animation:lit 2.2s steps(1);animation-delay:var(--d)}@keyframes lit{0%,85%{fill:#ffe27a}}
 .on-red{fill:#5c2f36}.on-green{fill:#5fd07a}.stop .on-red{fill:#ff5a4d}.stop .on-green{fill:#2c5a3c}
+/* 倒數：圓餅愈來愈小，綠變黃變紅 */
+.tmr{--c:#2f9e5b;display:flex;align-items:center;justify-content:center;gap:14px;color:#17335c}.tmr svg{width:94px;height:94px;flex:none;display:block}.tmr .pie{stroke:var(--c);transition:stroke .5s}.tmr b{font-weight:400;font-size:84px;line-height:1;min-width:2.05em;text-align:center;font-variant-numeric:tabular-nums}.tmr.mid{--c:#f2a200}.tmr.low{--c:#e0342a}.tmr.low b{color:#d0281f}
+.tmr.ten{animation:ten 1s infinite}@keyframes ten{0%{transform:scale(1.14)}45%,100%{transform:none}}
 /* 3D 冒險 */
 #r3{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#8acbf0}#r3[hidden]{display:none}#r3 canvas,.lay3{position:absolute;left:0;top:0;width:100%;height:100%;display:block}.lay3{overflow:hidden;touch-action:none}
 .ret{position:absolute;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none}.ret i{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border:7px dashed #ffc933;border-radius:50%;box-sizing:border-box;animation:ret 5s linear infinite}@keyframes ret{to{transform:rotate(360deg)}}.ret b{position:absolute;left:-46px;top:-92px;width:92px;height:38px;line-height:32px;box-sizing:border-box;border-radius:19px;background:#ffc933;border:3px solid #fff;color:#17335c;font-weight:400;font-size:21px;text-align:center}.ret.dn b{top:54px}.ret.pk i{border-color:#ff8fa8}.ret.pk b{background:#ff8fa8}

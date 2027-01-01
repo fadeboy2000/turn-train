@@ -40,17 +40,17 @@ const bubble=(i,t,a)=>`<div class="say ${i?'r':''}">${pic(i)}<button class="bub 
 const span=s=>s<60?s+' 秒':s/60+' 分鐘',hold=(a,t,c='')=>`<button class="hold ${c}" data-h="${a}">${t}</button>`;
 const V={
 home:()=>(S.plan>=0?`<div class="plan"><b>約好了：${ACT[S.plan]}</b><button data-a="planned">做完了</button></div>`:'')+(S.stars>=S.goal?`<button class="go" data-a="reward">星星集滿了！一起選活動</button>`:'')+
- `<h2>誰想玩玩具？</h2><div class="two">${[0,1].map(i=>`<button class="kid k${i}" data-a="want" data-i="${i}">${pic(i)}${nm(i)}</button>`).join('')}</div><button class="link" data-a="set">每趟 ${span(S.secs)}，點這裡調整</button>${S.city||S.wx!='auto'?'':'<button class="link" data-a="set">填上城市，天空就會跟著當地天氣變</button>'}`,
+ `<h2>${want3?'3D 冒險，誰想玩？':'誰想玩玩具？'}</h2><div class="two">${[0,1].map(i=>`<button class="kid k${i}" data-a="want" data-i="${i}">${pic(i)}${nm(i)}</button>`).join('')}</div><button class="m3 ${want3?'on':''}" data-a="m3">${want3?'換回原本玩法':'玩 3D 冒險'}</button>${Ride3D.why?`<p>${Ride3D.why.replace(/</g,'')}</p>`:''}<button class="link" data-a="set">每趟 ${span(S.secs)}，點這裡調整</button>${S.city||S.wx!='auto'?'':'<button class="link" data-a="set">填上城市，天空就會跟著當地天氣變</button>'}`,
 ask:t=>`<h2>${nm(t.who)}先問一聲</h2>${bubble(t.who,'我可以玩嗎？')}<p>${nm(1-t.who)}，你想怎麼回答？</p><div class="two"><button class="ans k${1-t.who}" data-a="yes"><svg aria-hidden="true"><use href="#i-give"/></svg>好，換你玩</button><button class="ans k${1-t.who}" data-a="later"><svg aria-hidden="true"><use href="#i-train"/></svg>我再玩一趟，<br>到站就換你</button></div><button class="link" data-a="home">回上一步</button>`,
-ready:t=>`<h2>${nm(t.who)}先玩，到站換${nm(1-t.who)}</h2>${bubble(1-t.who,'好，我等你')}${hold('start','爸媽按住發車','go')}${Ride3D.ok?hold('start3','爸媽按住：3D 冒險，射泡泡'):''}<button class="link" data-a="home">回上一步</button>`,
-ride:t=>`<h2 id="msg"></h2><p><span id="clock"></span></p><p>${t.d3?'點灰灰的朋友，發射泡泡。左右滑可以換邊。':'點點看畫面裡的東西。'}下面三顆由爸媽按住。</p><div class="three">${hold('pause',t.endsAt?'暫停':'繼續開')}${hold('arrive','提早到站')}${hold('home','結束')}</div>`,
+ready:t=>`<h2>${nm(t.who)}先玩，到站換${nm(1-t.who)}</h2>${bubble(1-t.who,'好，我等你')}${hold('start',want3?'爸媽按住：3D 發車':'爸媽按住發車','go')}${hold('start3',want3?'爸媽按住：用原本玩法發車':'爸媽按住：玩 3D 冒險')}<button class="link" data-a="home">回上一步</button>`,
+ride:t=>`<h2 id="msg"></h2><p>${t.d3?'點灰灰的朋友，發射泡泡。左右滑可以換邊。':'點點看畫面裡的東西。'}下面三顆由爸媽按住。</p><div class="three">${hold('pause',t.endsAt?'暫停':'繼續開')}${hold('arrive','提早到站')}${hold('home','結束')}</div>`,
 arrive:t=>`<h2>到站囉！</h2>${bubble(t.who,'換你玩','said')}<p>${nm(t.who)}把玩具交給${nm(1-t.who)}</p>`,
-thanks:t=>`<h2>${nm(t.who)}拿到玩具了</h2>${bubble(t.who,'謝謝你')}${hold('star','爸媽按住：得一顆星，再發車','go')}${Ride3D.ok?hold('star3',t.d3?'爸媽按住：得一顆星，換回原本玩法':'爸媽按住：得一顆星，玩 3D 冒險'):''}${hold('starend','爸媽按住：得一顆星，玩到這裡')}`,
+thanks:t=>`<h2>${nm(t.who)}拿到玩具了</h2>${bubble(t.who,'謝謝你')}${hold('star',want3?'爸媽按住：得一顆星，3D 發車':'爸媽按住：得一顆星，再發車','go')}${hold('star3',want3?'爸媽按住：得一顆星，換回原本玩法':'爸媽按住：得一顆星，玩 3D 冒險')}${hold('starend','爸媽按住：得一顆星，玩到這裡')}`,
 reward:()=>{const same=picks[0]>=0&&picks[0]==picks[1],n=picks[0]<0?0:picks[1]<0?1:-1,full=S.stars>=S.goal;
  return `<h2>${!full?`再 ${S.goal-S.stars} 顆星，就能一起選活動`:same?'選好了，一起去！':n>=0?nm(n)+'想選哪個？':'不一樣耶，商量一下再選'}</h2>${full&&n>=0?`<div class="face">${pic(n)}</div>`:''}<div class="two">${ACT.map((a,i)=>`<button class="act ${same&&picks[0]==i?'same':''}" data-a="pick" data-i="${i}" ${full?'':'disabled'}><svg><use href="#a${i}"/></svg>${a}<span>${picks.map((p,k)=>p==i?pic(k):'').join('')}</span></button>`).join('')}</div>${full&&same?hold('choose','爸媽按住：就選這個','go'):full&&n<0?'<button class="go" data-a="repick">商量好了，重新選</button>':''}<button class="link" data-a="home">回首頁</button>`}
 };
 function draw(){
-  const t=T(),k=JSON.stringify([t,picks,S.names,S.plan,S.stars,S.goal,S.secs,S.city,S.wx]);
+  const t=T(),k=JSON.stringify([t,picks,S.names,S.plan,S.stars,S.goal,S.secs,S.city,S.wx,want3,Ride3D.why]);
   $('sn').textContent=S.stars+' / '+S.goal;$('vg').textContent=S.goal;$('vs').textContent=S.stars;
   $('secs').innerHTML=[20,60,120,180,300,600,900].map(s=>`<button data-sec="${s}" aria-pressed="${s==S.secs}">${s==20?'試玩 20 秒':span(s)}</button>`).join('');
   $('snd').textContent=S.sound?'開':'關';$('snd').setAttribute('aria-pressed',S.sound);
@@ -62,21 +62,22 @@ function tick(){
   const t=T(),ms=left(),on=t.phase=='ride',end=t.phase=='arrive'||t.phase=='thanks',v=Art.VEH[t.v]?t.v:base.v,seed=Number.isFinite(t.seed)?t.seed:base.seed;
   let r=t.phase=='thanks'||t.phase=='ask'?1-t.who:t.who;if(r!==0&&r!==1)r=0;
   Scene.show({v,seed,f:on?1-ms/t.dur:end?1:0,go:on&&!!t.endsAt,rider:r,waiter:1-r,happy:end,play:on||t.phase=='home'});$('scene').classList.toggle('party',t.phase=='arrive');ride3(t,v,seed,r,on,end);
-  if(on&&$('clock')){
-    const s=Math.ceil(ms/1000),near=ms<Math.min(60000,t.dur*.25),m=!t.endsAt?Art.VEH[v].name+'休息中':near?`快到站囉，${S.names[t.who]}準備換人`:`${S.names[t.who]}玩，${S.names[1-t.who]}在車站等`;
+  document.body.classList.toggle('riding',on);$('tmr').hidden=!on;if(on)Timer.set($('tmr'),ms,t.dur);
+  if(on&&$('msg')){
+    const near=ms<Math.min(60000,t.dur*.25),m=!t.endsAt?Art.VEH[v].name+'休息中':near?`快到站囉，${S.names[t.who]}準備換人`:`${S.names[t.who]}玩，${S.names[1-t.who]}在車站等`;
     if($('msg').textContent!=m)$('msg').textContent=m;
-    const c=`還有 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if($('clock').textContent!=c)$('clock').textContent=c;
+    
     if(near&&t.endsAt&&!warned&&ms>0){warned=true;Scene.horn();setTimeout(()=>{if(T().phase=='ride')say('快到站了')},2200)}
     if(t.endsAt&&ms<=0)arrive();
   }
 }
 // 3D 冒險：同一趟路，換成第一人稱畫面
-let k3='';function ride3(t,v,seed,r,on,end){if(!t.d3||!(on||end)||!Ride3D.ok){if(Ride3D.on){Ride3D.hide();Scene.asleep=false}k3='';return}
+let want3=localStorage.getItem('tt-3d')=='1';const set3=v=>{if(v&&!Ride3D.ok)v=false;want3=v;localStorage.setItem('tt-3d',v?'1':'0')};let k3='';function ride3(t,v,seed,r,on,end){if(!t.d3||!(on||end)||!Ride3D.ok){if(Ride3D.on){Ride3D.hide();Scene.asleep=false}k3='';return}
   const k=[v,seed,r,t.phase=='thanks'?'':0].join();if(!Ride3D.on){if(!Ride3D.scene({v,seed,driver:r}))return;Scene.asleep=true;Ride3D.start();k3=''}
   else if(on&&k3!=''&&k3!=k){Ride3D.scene({v,seed,driver:r});Ride3D.start()}
   if(on){k3=k;Ride3D.pause(!t.endsAt)}else if(k3!='end'){k3='end';Ride3D.pause(false);if(t.phase=='arrive')Ride3D.arrive(()=>Ride3D.cheer())}}
 let voiceT=0;
-function depart(who,more,d3){setTimeout(()=>Sound.prep(),1500);warned=false;Sound.hush();Scene.calm();clearTimeout(voiceT);const dur=S.secs*1000,ride=more?newRide():{v:T().v,seed:T().seed};if(!ride.v)Object.assign(ride,newRide());awake(true);go({phase:'ride',who,dur,endsAt:Date.now()+dur,...ride,d3:d3===undefined?!!T().d3:d3},more);Scene.horn();voiceT=setTimeout(()=>{if(T().phase=='ride'){if(T().d3){say('3D 冒險，出發囉。點灰灰的朋友，發射泡泡');return}const F=Art.THEME[T().v].find;say(`${Art.VEH[T().v].name}出發囉。找找看，${F.t}在哪裡？`)}},1500)}
+function depart(who,more){setTimeout(()=>Sound.prep(),1500);warned=false;Sound.hush();Scene.calm();clearTimeout(voiceT);const dur=S.secs*1000,ride=more?newRide():{v:T().v,seed:T().seed};if(!ride.v)Object.assign(ride,newRide());awake(true);go({phase:'ride',who,dur,endsAt:Date.now()+dur,...ride,d3:want3},more);Scene.horn();voiceT=setTimeout(()=>{if(T().phase=='ride'){if(T().d3){say('3D 冒險，出發囉。點灰灰的朋友，發射泡泡');return}const F=Art.THEME[T().v].find;say(`${Art.VEH[T().v].name}出發囉。找找看，${F.t}在哪裡？`)}},1500)}
 function arrive(){awake(false);clearTimeout(voiceT);window.speechSynthesis?.cancel();const p=Sound.party(),n=S.names[T().who];go({phase:'arrive',who:T().who,d3:T().d3});Scene.party(p.name);voiceT=setTimeout(()=>{if(T().phase=='arrive')say(`到站囉。${n}，請說，換你玩`)},p.dur*1000)}
 const A={
 want:e=>{const i=+e.dataset.i;go({phase:'ask',who:i,...newRide()});say(`${S.names[i]}，請說，我可以玩嗎？`)},
@@ -85,9 +86,9 @@ said:()=>{Sound.hush();Scene.calm();clearTimeout(voiceT);ding();go({phase:'thank
 home:()=>{awake(false);Sound.hush();Scene.calm();clearTimeout(voiceT);base=newRide();picks=[-1,-1];go({phase:'home'})},set:()=>openSet(),planned:()=>put({plan:-1}),
 reward:()=>{picks=[-1,-1];go({phase:'reward'});if(S.stars>=S.goal)say(`星星集滿了！${S.names[0]}想選哪個？`)},repick:()=>{picks=[-1,-1];draw()},
 pick:e=>{const n=picks[0]<0?0:picks[1]<0?1:-1;if(n<0)return;picks[n]=+e.dataset.i;const d=n&&picks[0]!=picks[1];if(n&&!d)ding();say(ACT[picks[n]]+(d?'。不一樣耶，商量一下再選':n?'':`。${S.names[1]}想選哪個？`));draw()},
-start:()=>depart(T().who,undefined,false),start3:()=>depart(T().who,undefined,true),arrive,
+m3:()=>{set3(!want3);draw()},start:()=>depart(T().who),start3:()=>{set3(!want3);depart(T().who)},arrive,
 pause:()=>{const t=T();if(t.endsAt)go({phase:'ride',who:t.who,dur:t.dur,left:left(),d3:t.d3});else{awake(true);go({phase:'ride',who:t.who,dur:t.dur,endsAt:Date.now()+t.left,d3:t.d3})}},
-star:()=>{pop();depart(T().who,{stars:S.stars+1})},star3:()=>{pop();depart(T().who,{stars:S.stars+1},!T().d3)},starend:()=>{pop();ding();go({phase:'home'},{stars:S.stars+1})},
+star:()=>{pop();depart(T().who,{stars:S.stars+1})},star3:()=>{pop();set3(!want3);depart(T().who,{stars:S.stars+1})},starend:()=>{pop();ding();go({phase:'home'},{stars:S.stars+1})},
 choose:()=>{const p=picks[0];picks=[-1,-1];ding();go({phase:'home'},{plan:p,stars:S.stars-S.goal})}
 };
 function pop(){const b=$('stars');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
